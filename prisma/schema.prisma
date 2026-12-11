@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  fullName     String        @map("full_name")
+  targetRole   String?       @map("target_role")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  baseResumes  BaseResume[]
+  jobs         Job[]
+  applications Application[]
+
+  @@map("users")
+}
+
+model BaseResume {
+  id             String          @id @default(uuid())
+  userId         String          @map("user_id")
+  title          String
+  rawContent     String          @map("raw_content") @db.Text
+  parsedSkills   Json?           @map("parsed_skills")
+  isDefault      Boolean         @default(false) @map("is_default")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adaptedResumes AdaptedResume[]
+
+  @@map("base_resumes")
+}
+
+model Job {
+  id                String          @id @default(uuid())
+  userId            String          @map("user_id")
+  title             String
+  company           String
+  sourcePlatform    String?         @map("source_platform")
+  jobUrl            String?         @map("job_url")
+  description       String          @db.Text
+  extractedKeywords Json?           @map("extracted_keywords")
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adaptedResumes    AdaptedResume[]
+  applications      Application[]
+
+  @@map("jobs")
+}
+
+model AdaptedResume {
+  id              String       @id @default(uuid())
+  baseResumeId    String       @map("base_resume_id")
+  jobId           String       @map("job_id")
+  adaptedContent  String       @map("adapted_content") @db.Text
+  coverLetter     String?      @map("cover_letter") @db.Text
+  matchScore      Int          @map("match_score")
+  matchedKeywords Json?        @map("matched_keywords")
+  missingKeywords Json?        @map("missing_keywords")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  baseResume      BaseResume   @relation(fields: [baseResumeId], references: [id], onDelete: Cascade)
+  job             Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  application     Application?
+
+  @@map("adapted_resumes")
+}
+
+model Application {
+  id              String         @id @default(uuid())
+  userId          String         @map("user_id")
+  jobId           String         @map("job_id")
+  adaptedResumeId String?        @unique @map("adapted_resume_id")
+  status          String         @default("SAVED")
+  notes           String?        @db.Text
+  appliedAt       DateTime?      @map("applied_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job             Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  adaptedResume   AdaptedResume? @relation(fields: [adaptedResumeId], references: [id], onDelete: SetNull)
+
+  @@map("applications")
+}

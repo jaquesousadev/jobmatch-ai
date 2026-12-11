@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jobmatch_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobmatch_user
+      POSTGRES_PASSWORD: jobmatch_password
+      POSTGRES_DB: jobmatch_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
