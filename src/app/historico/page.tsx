@@ -114,7 +114,12 @@ export default function HistoricoPage() {
                   return (
                     <tr key={item.id} className="transition hover:bg-slate-50/60">
                       <td className="px-6 py-4 font-semibold text-slate-900">
-                        {item.job.title}
+                        <Link
+                            href={`/historico/${item.id}`}
+                            className="transition hover:text-blue-600 hover:underline"
+                        >
+                            {item.job.title}
+                        </Link>
                       </td>
                       <td className="px-6 py-4 text-slate-600">{item.job.company}</td>
                       <td className="px-6 py-4 text-slate-500">{formatDate(item.updatedAt)}</td>

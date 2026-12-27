@@ -1,5 +1,6 @@
 'use client';
 
+import ReactMarkdown from 'react-markdown';
 import { useState } from 'react';
 import type { ATSAnalysisResult } from '@/types/resume';
 
@@ -264,9 +265,9 @@ export default function Home() {
 
           <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-6">
             {activeTab === 'resume' && (
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-800">
-                {result.adaptedContent}
-              </pre>
+              <div className="space-y-3 text-sm leading-relaxed text-slate-800 [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-slate-900 [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-slate-900 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-1 [&_strong]:font-semibold">
+                <ReactMarkdown>{result.adaptedContent}</ReactMarkdown>
+              </div>
             )}
 
             {activeTab === 'coverLetter' && (
