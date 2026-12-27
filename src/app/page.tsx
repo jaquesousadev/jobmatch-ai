@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ATSAnalysisResult } from '@/types/resume';
 
 export default function Home() {
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [jobTitle, setJobTitle] = useState('');
   const [company, setCompany] = useState('');
   const [sourcePlatform, setSourcePlatform] = useState('Gupy');
@@ -38,6 +39,7 @@ export default function Home() {
 
     loadSavedResumes();
   }, []);
+  
 
   function handleSelectResume(id: string) {
     setSelectedResumeId(id);
@@ -46,6 +48,36 @@ export default function Home() {
       setBaseResumeText(found.rawContent); // se o seu state tiver outro nome, ajuste aqui
     }
   }
+
+  async function handlePdfUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingPdf(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/parse-pdf', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Erro ao ler o PDF.');
+      }
+
+      setSelectedResumeId('');
+      setBaseResumeText(data.text);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Erro ao processar PDF.');
+    } finally {
+      setIsUploadingPdf(false);
+      e.target.value = '';
+    }
+  }
+  
 
   async function handleAnalyze(e: React.FormEvent) {
     e.preventDefault();
@@ -435,13 +467,16 @@ export default function Home() {
                 <h2 className="text-base font-semibold text-slate-900">Seu currículo</h2>
                 <p className="text-xs text-slate-500">Base para análise e adaptação com IA</p>
               </div>
-              <button
-                type="button"
-                disabled
-                className="cursor-not-allowed rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-400"
-              >
-                ↑ Upload PDF (em breve)
-              </button>
+             <label className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50">
+                {isUploadingPdf ? 'Lendo PDF...' : '↑ Upload PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={handlePdfUpload}
+                  disabled={isUploadingPdf}
+                  className="hidden"
+                />
+              </label>
             </div>
 
             <div className="flex flex-1 flex-col">
