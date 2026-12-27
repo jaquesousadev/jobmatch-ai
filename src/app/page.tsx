@@ -1,7 +1,7 @@
 'use client';
 
 import ReactMarkdown from 'react-markdown';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ATSAnalysisResult } from '@/types/resume';
 
 export default function Home() {
@@ -17,6 +17,35 @@ export default function Home() {
   const [result, setResult] = useState<ATSAnalysisResult | null>(null);
   const [activeTab, setActiveTab] = useState<'resume' | 'coverLetter' | 'suggestions'>('resume');
   const [copied, setCopied] = useState(false);
+
+  const [savedResumes, setSavedResumes] = useState<
+    { id: string; title: string; rawContent: string }[]
+  >([]);
+  const [selectedResumeId, setSelectedResumeId] = useState('');
+
+  useEffect(() => {
+    async function loadSavedResumes() {
+      try {
+        const response = await fetch('/api/resumes');
+        const data = await response.json();
+        if (response.ok && Array.isArray(data.resumes)) {
+          setSavedResumes(data.resumes);
+        }
+      } catch (err) {
+        console.error('Erro ao carregar currículos salvos:', err);
+      }
+    }
+
+    loadSavedResumes();
+  }, []);
+
+  function handleSelectResume(id: string) {
+    setSelectedResumeId(id);
+    const found = savedResumes.find((r) => r.id === id);
+    if (found) {
+      setBaseResumeText(found.rawContent); // se o seu state tiver outro nome, ajuste aqui
+    }
+  }
 
   async function handleAnalyze(e: React.FormEvent) {
     e.preventDefault();
@@ -419,6 +448,25 @@ export default function Home() {
               <label className="mb-1.5 block text-xs font-medium text-slate-700">
                 Texto do currículo *
               </label>
+              {savedResumes.length > 0 && (
+                <div className="mb-3">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                    Carregar currículo salvo
+                  </label>
+                  <select
+                    value={selectedResumeId}
+                    onChange={(e) => handleSelectResume(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="">— Selecione um currículo base ou cole abaixo —</option>
+                    {savedResumes.map((resume) => (
+                      <option key={resume.id} value={resume.id}>
+                        {resume.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <textarea
                 required
                 value={baseResumeText}
